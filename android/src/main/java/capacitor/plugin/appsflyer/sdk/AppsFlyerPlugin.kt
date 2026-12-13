@@ -3,6 +3,7 @@ package capacitor.plugin.appsflyer.sdk
 import android.Manifest
 import android.content.Intent
 import android.util.Log
+import com.appsflyer.AppsFlyerLib
 import com.appsflyer.pluginbridge.handler.AppsFlyerRpcHandler
 import com.appsflyer.pluginbridge.model.RpcResponse
 import com.getcapacitor.JSObject
@@ -28,6 +29,12 @@ private val AWAIT_RESPONSE_METHODS: Set<String> = setOf(
 // internal (not private) + top-level so AppsFlyerPluginTest can call this directly.
 internal fun isAwaitResponseCall(requestJson: String): Boolean =
     parseJsonOrDefault(requestJson, default = false) { it.optString("method") in AWAIT_RESPONSE_METHODS }
+
+// The Android bridge rejects an empty customerId before dispatch, while iOS passes it through to the SDK. Handled here so setCustomerUserId({ customerId: '' }) clears the ID on both platforms.
+internal fun isClearCustomerUserIdCall(requestJson: String): Boolean =
+    parseJsonOrDefault(requestJson, default = false) {
+        it.optString("method") == "setCustomerUserId" && it.optJSONObject("params")?.opt("customerId") == ""
+    }
 
 // Shared by every JSON helper below — best-effort parse, `default` instead of throwing.
 private inline fun <T> parseJsonOrDefault(json: String, default: T, block: (JSONObject) -> T): T {
@@ -136,7 +143,12 @@ class AppsFlyerPlugin : Plugin() {
     // Catches AppsFlyerRpcHandler exceptions here so they fail the call instead of crashing the process; never forwards the exception message to JS since it can contain internal class names/paths (CWE-209).
     private fun safeDispatchToNative(requestJson: String): String {
         return try {
-            normalize(rpcHandler.execute(requestJson))
+            if (isClearCustomerUserIdCall(requestJson)) {
+                AppsFlyerLib.getInstance().setCustomerUserId("")
+                normalize(RpcResponse.VoidSuccess)
+            } else {
+                normalize(rpcHandler.execute(requestJson))
+            }
         } catch (e: Exception) {
             // Don't log `requestJson` — same PII risk as parseJsonOrDefault above (e.g. a performDeepLinking call carries a URL with PII query params).
             Log.w("AppsFlyerPlugin", "Native RPC dispatch failed", e)

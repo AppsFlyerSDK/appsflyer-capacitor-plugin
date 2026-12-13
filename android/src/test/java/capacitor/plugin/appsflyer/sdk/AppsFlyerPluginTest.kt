@@ -72,4 +72,12 @@ class AppsFlyerPluginTest {
         assertFalse(isAwaitResponseCall("""{"method":"setCustomerUserId","params":{}}"""))
         assertFalse(isAwaitResponseCall("""{"method":"performDeepLinking","params":{}}"""))
     }
+
+    @Test
+    fun `isClearCustomerUserIdCall is true only for setCustomerUserId with an empty customerId`() {
+        assertTrue(isClearCustomerUserIdCall("""{"method":"setCustomerUserId","params":{"customerId":""}}"""))
+        assertFalse(isClearCustomerUserIdCall("""{"method":"setCustomerUserId","params":{"customerId":"user-1"}}"""))
+        assertFalse(isClearCustomerUserIdCall("""{"method":"setCustomerUserId","params":{}}"""))
+        assertFalse(isClearCustomerUserIdCall("""{"method":"setCurrencyCode","params":{"currencyCode":""}}"""))
+    }
 }
