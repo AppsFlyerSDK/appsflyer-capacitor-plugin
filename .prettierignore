@@ -1,3 +1,6 @@
 build
 dist
 examples
+
+# AI delivery workflow quiz template (copied verbatim from template repo)
+templates/

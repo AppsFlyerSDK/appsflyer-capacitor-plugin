@@ -87,3 +87,5 @@ docs/superpowers/
 src/version.ts
 # Local code-review output (al-paz-code-review)
 .reviews/local/
+# Generated /af-quiz-me quiz files
+output.af-quiz-me/
